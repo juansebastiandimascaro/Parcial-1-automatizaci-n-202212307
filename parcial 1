@@ -1,0 +1,174 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Tue Oct  7 21:35:27 2025
+
+@author: sebastian
+"""
+
+"202212307 parcial 1 Automatización"
+
+import os
+import time
+
+def limpiar_consola():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+class Ascensor:
+    def __init__(self):
+        self.piso_actual = 1
+        self.piso_destino = None
+        self.estado = "ESPERA"
+        self.usuario_dentro = False
+        self.puerta_bloqueada = False
+        self.emergencia = False
+
+    def llamar_ascensor(self, piso_llamado):
+        if self.emergencia:
+            print("Emergencia activa: no se puede mover.")
+            return
+        print(f"Ascensor llamado desde el piso {piso_llamado}")
+        if self.estado == "ESPERA":
+            self.mover_a(piso_llamado)
+            self.abrir_puerta()
+        else:
+            print("Ascensor ocupado o en movimiento.")
+
+    def usuario_ingresa(self, piso_destino):
+        if self.emergencia:
+            print("Emergencia activa: no puede ingresar.")
+            return
+        if self.estado != "PUERTA_ABIERTA":
+            print("Puerta cerrada, no puede ingresar.")
+            return
+        self.usuario_dentro = True
+        self.piso_destino = piso_destino
+        print(f"Usuario selecciona piso {piso_destino}")
+        print("Esperando antes de cerrar puerta (simula 20 segundos)")
+        time.sleep(3)
+        self.cerrar_puerta()
+
+    def salir_cabina(self):
+        if self.estado == "PUERTA_ABIERTA" and self.usuario_dentro:
+            self.usuario_dentro = False
+            self.piso_destino = None
+            print("Usuario salió de la cabina.")
+        elif self.estado == "PUERTA_CERRADA":
+            print("Abriendo puertas")
+            time.sleep(1)
+            self.estado = "PUERTA_ABIERTA"
+            self.puerta_bloqueada = False
+            self.usuario_dentro = False
+            print("Usuario salió de la cabina.")
+        else:
+            print("No hay usuario dentro o el ascensor está moviéndose.")
+
+    def bloquear_puerta(self):
+        self.puerta_bloqueada = True
+        print("Puerta bloqueada manualmente.")
+
+    def desbloquear_puerta(self):
+        self.puerta_bloqueada = False
+        print("Puerta desbloqueada.")
+
+    def activar_emergencia(self):
+        print("Paro de emergencia activado")
+        self.emergencia = True
+        self.estado = "EMERGENCIA"
+
+    def reset(self):
+        if self.emergencia:
+            print("Reset realizado")
+            self.emergencia = False
+            self.estado = "ESPERA"
+        else:
+            print("No hay emergencia activa.")
+
+    def abrir_puerta(self):
+        if not self.emergencia:
+            self.estado = "PUERTA_ABIERTA"
+            print("Puerta abierta.")
+        else:
+            print("No se puede abrir puerta en emergencia.")
+
+    def cerrar_puerta(self):
+        if self.puerta_bloqueada:
+            print("Puerta bloqueada, no se puede cerrar.")
+            return
+        self.estado = "PUERTA_CERRADA"
+        print("Puerta cerrada.")
+        if self.usuario_dentro:
+            self.mover_a(self.piso_destino)
+        else:
+            print("No hay usuario dentro, el ascensor permanece en espera.")
+
+    def mover_a(self, piso_objetivo):
+        if self.emergencia:
+            print("Movimiento detenido por emergencia.")
+            return
+        if self.puerta_bloqueada:
+            print("No se puede mover: puerta bloqueada.")
+            return
+        if piso_objetivo == self.piso_actual:
+            print("Ya está en ese piso.")
+            return
+
+        self.estado = "MOVIENDO"
+        print(f"Moviendo del piso {self.piso_actual} al {piso_objetivo}...")
+        time.sleep(2)
+        self.piso_actual = piso_objetivo
+        print(f"Llegó al piso {self.piso_actual}")
+        self.abrir_puerta()
+        self.usuario_dentro = False
+        self.piso_destino = None
+        self.estado = "ESPERA"
+
+    def mostrar_estado(self):
+        print("\n-------------------------------------------------------")
+        print("\n ESTADO ACTUAL:")
+        print(f"  Piso actual: {self.piso_actual}")
+        print(f"  Estado: {self.estado}")
+        print(f"  Usuario dentro: {self.usuario_dentro}")
+        print(f"  Puerta bloqueada: {self.puerta_bloqueada}")
+        print(f"  Emergencia: {self.emergencia}\n")
+
+
+if __name__ == "__main__":
+    ascensor = Ascensor()
+
+    while True:
+        limpiar_consola()
+        ascensor.mostrar_estado()
+        print("---------- BOTONES DE CONTROL ----------")
+        print("1. Llamar ascensor")
+        print("2. Ingresar y seleccionar piso")
+        print("3. Salir de la cabina")
+        print("4. Bloquear puerta")
+        print("5. Desbloquear puerta")
+        print("6. Activar emergencia")
+        print("7. Reset emergencia")
+        print("8. Salir del programa")
+        opcion = input("Seleccione una opción: ")
+
+        if opcion == "1":
+            piso = int(input("¿Desde qué piso llamas (1,2,3)? "))
+            ascensor.llamar_ascensor(piso)
+        elif opcion == "2":
+            piso_dest = int(input("¿A qué piso desea ir (1,2,3)? "))
+            ascensor.usuario_ingresa(piso_dest)
+        elif opcion == "3":
+            ascensor.salir_cabina()
+        elif opcion == "4":
+            ascensor.bloquear_puerta()
+        elif opcion == "5":
+            ascensor.desbloquear_puerta()
+        elif opcion == "6":
+            ascensor.activar_emergencia()
+        elif opcion == "7":
+            ascensor.reset()
+        elif opcion == "8":
+            print("Simulación finalizada.")
+            break
+        else:
+            print("Opción inválida.")
+
+        input("\nPresione ENTER para continuar...")
